@@ -39,8 +39,9 @@ const SideNavBar = () => {
           <Button label={t('nav.home')} icon="pi pi-home" onClick={() => navigate("/")} className="nav-btn" />
           <Button label={t('song.add_title')} icon="pi pi-plus" onClick={() => navigate("/add")} className="nav-btn" />
           <Button label={t('nav.history')} icon="pi pi-calendar" onClick={() => navigate("/history")} className="nav-btn" />
-          <Button label="Projection" icon="pi pi-desktop" onClick={() => navigate("/projection")} className="nav-btn" />
-          <Button label="Bible" icon="pi pi-book" onClick={() => navigate("/bible")} className="nav-btn" />
+          <Button label={t('nav.projection', 'Projection')} icon="pi pi-desktop" onClick={() => navigate("/projection")} className="nav-btn" />
+          <Button label={t('nav.bible', 'Bible')} icon="pi pi-book" onClick={() => navigate("/bible")} className="nav-btn" />
+          <Button label={t('nav.media', 'Media & Alerts')} icon="pi pi-images" onClick={() => navigate("/media")} className="nav-btn" />
         </div>
         <div className="nav-right">
           <Button label={t('nav.logout')} icon="pi pi-sign-out" onClick={handleLogout} className="p-button-danger nav-btn logout-btn" />
