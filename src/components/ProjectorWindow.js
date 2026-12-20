@@ -88,26 +88,34 @@ const ProjectorWindow = () => {
           setCurrentBlock((prev) =>
             prev
               ? {
-                  ...prev,
-                  colors: { ...(prev.colors || {}), ...payload.colors },
-                }
+                ...prev,
+                colors: { ...(prev.colors || {}), ...payload.colors },
+              }
               : prev
           );
         }
-<<<<<<< HEAD
-      } else if (event.data.type === 'SET_BLACKOUT') {
-        setIsBlackout(Boolean(event.data.payload.blackout));
-      } else if (event.data.type === 'CLOSE_PROJECTOR') {
-        setCurrentBlock(null);
-        setActivePhraseIndex(null);
-        setIsBlackout(false);
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-        window.close();
-=======
       } else if (type === "SET_BLACKOUT") {
         setIsBlackout(Boolean(payload.blackout));
+      } else if (type === "CLOSE_PROJECTOR") {
+        setCurrentBlock(null);
+        setActivePhraseIndex(null);
+        setCurrentMedia(null);
+        setCurrentAlert(null);
+        setIsBlackout(false);
+        if (alertTimeoutRef.current) {
+          clearTimeout(alertTimeoutRef.current);
+          alertTimeoutRef.current = null;
+        }
+        if (mediaBlobUrlRef.current) {
+          try {
+            URL.revokeObjectURL(mediaBlobUrlRef.current);
+          } catch (e) { }
+          mediaBlobUrlRef.current = null;
+        }
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => { });
+        }
+        window.close();
       } else if (type === "SET_MEDIA") {
         // Revoke previous blob URL if managed locally
         if (mediaBlobUrlRef.current) {
@@ -132,16 +140,16 @@ const ProjectorWindow = () => {
         setCurrentMedia(
           payload
             ? {
-                ...payload,
-                url: mediaUrl,
-              }
+              ...payload,
+              url: mediaUrl,
+            }
             : null
         );
       } else if (type === "CLEAR_MEDIA") {
         if (mediaBlobUrlRef.current) {
           try {
             URL.revokeObjectURL(mediaBlobUrlRef.current);
-          } catch (e) {}
+          } catch (e) { }
           mediaBlobUrlRef.current = null;
         }
         setCurrentMedia(null);
@@ -193,7 +201,6 @@ const ProjectorWindow = () => {
         setActivePhraseIndex(null);
         setCurrentMedia(null);
         setCurrentAlert(null);
->>>>>>> 44566d9c78611581568bea3243a211ceaf58b27d
       }
     };
 
@@ -219,16 +226,16 @@ const ProjectorWindow = () => {
       if (mediaBlobUrlRef.current) {
         try {
           URL.revokeObjectURL(mediaBlobUrlRef.current);
-        } catch (e) {}
+        } catch (e) { }
       }
     };
   }, [playAlertChime]);
 
   const hasThreeTranslations = Boolean(
     currentBlock &&
-      currentBlock.pt?.length &&
-      currentBlock.de?.length &&
-      currentBlock.third?.length
+    currentBlock.pt?.length &&
+    currentBlock.de?.length &&
+    currentBlock.third?.length
   );
 
   return (
@@ -259,9 +266,8 @@ const ProjectorWindow = () => {
       {/* Lyrics / Bible Text Layer */}
       {currentBlock && !isBlackout && (
         <div
-          className={`lyrics-block ${hasThreeTranslations ? "three-translations" : ""} ${
-            currentMedia ? "with-media-bg" : ""
-          }`}
+          className={`lyrics-block ${hasThreeTranslations ? "three-translations" : ""} ${currentMedia ? "with-media-bg" : ""
+            }`}
           style={{ fontSize: fontSize }}
         >
           {currentBlock.pt &&
@@ -272,9 +278,8 @@ const ProjectorWindow = () => {
               return (
                 <div
                   key={`pt-${i}`}
-                  className={`lyric-line pt-line ${isRef ? "bible-ref-line" : ""} ${
-                    isHighlighted ? "phrase-active" : ""
-                  } ${isDimmed ? "phrase-dimmed" : ""}`}
+                  className={`lyric-line pt-line ${isRef ? "bible-ref-line" : ""} ${isHighlighted ? "phrase-active" : ""
+                    } ${isDimmed ? "phrase-dimmed" : ""}`}
                   style={currentBlock.colors?.pt ? { color: currentBlock.colors.pt } : undefined}
                 >
                   {line}
@@ -289,9 +294,8 @@ const ProjectorWindow = () => {
               return (
                 <div
                   key={`de-${i}`}
-                  className={`lyric-line de-line ${isRef ? "bible-ref-line" : ""} ${
-                    isHighlighted ? "phrase-active" : ""
-                  } ${isDimmed ? "phrase-dimmed" : ""}`}
+                  className={`lyric-line de-line ${isRef ? "bible-ref-line" : ""} ${isHighlighted ? "phrase-active" : ""
+                    } ${isDimmed ? "phrase-dimmed" : ""}`}
                   style={currentBlock.colors?.de ? { color: currentBlock.colors.de } : undefined}
                 >
                   {line}
@@ -306,9 +310,8 @@ const ProjectorWindow = () => {
               return (
                 <div
                   key={`third-${i}`}
-                  className={`lyric-line third-line ${isRef ? "bible-ref-line" : ""} ${
-                    isHighlighted ? "phrase-active" : ""
-                  } ${isDimmed ? "phrase-dimmed" : ""}`}
+                  className={`lyric-line third-line ${isRef ? "bible-ref-line" : ""} ${isHighlighted ? "phrase-active" : ""
+                    } ${isDimmed ? "phrase-dimmed" : ""}`}
                   style={currentBlock.colors?.third ? { color: currentBlock.colors.third } : undefined}
                 >
                   {line}
@@ -323,9 +326,8 @@ const ProjectorWindow = () => {
         <>
           {currentAlert.position === "fullscreen" ? (
             <div
-              className={`projector-alert-fullscreen alert-severity-${
-                currentAlert.severity || "warning"
-              } ${currentAlert.blink ? "alert-pulse" : ""}`}
+              className={`projector-alert-fullscreen alert-severity-${currentAlert.severity || "warning"
+                } ${currentAlert.blink ? "alert-pulse" : ""}`}
             >
               <div className="alert-fullscreen-card">
                 {currentAlert.icon && (
@@ -341,11 +343,9 @@ const ProjectorWindow = () => {
             </div>
           ) : (
             <div
-              className={`projector-alert-banner alert-pos-${
-                currentAlert.position || "bottom"
-              } alert-severity-${currentAlert.severity || "warning"} ${
-                currentAlert.blink ? "alert-pulse" : ""
-              }`}
+              className={`projector-alert-banner alert-pos-${currentAlert.position || "bottom"
+                } alert-severity-${currentAlert.severity || "warning"} ${currentAlert.blink ? "alert-pulse" : ""
+                }`}
             >
               <div className="alert-banner-inner">
                 {currentAlert.icon && (
@@ -357,9 +357,8 @@ const ProjectorWindow = () => {
                   <span className="alert-banner-badge">{currentAlert.title}</span>
                 )}
                 <div
-                  className={`alert-banner-text-track ${
-                    currentAlert.marquee ? "marquee-enabled" : ""
-                  }`}
+                  className={`alert-banner-text-track ${currentAlert.marquee ? "marquee-enabled" : ""
+                    }`}
                 >
                   <span className="alert-banner-text">{currentAlert.message}</span>
                 </div>

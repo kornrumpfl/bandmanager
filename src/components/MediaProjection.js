@@ -235,6 +235,18 @@ const MediaProjection = () => {
     };
   }, [loadMedia, activeMedia, activeAlert, isBlackout, videoMuted]);
 
+  // Automatically close projector window when navigating away from MediaProjection
+  useEffect(() => {
+    return () => {
+      if (projectionWindowRef.current) {
+        if (!projectionWindowRef.current.closed) {
+          projectionWindowRef.current.close();
+        }
+        projectionWindowRef.current = null;
+      }
+    };
+  }, []);
+
   // Projector window management
   const handleStartProjection = async () => {
     setProjectionActive(true);

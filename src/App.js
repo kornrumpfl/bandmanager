@@ -49,7 +49,7 @@ const RouteProjectionCleaner = () => {
         prevPathnameRef.current !== "/projector"
       ) {
         const bc = new BroadcastChannel("projection_sync");
-        bc.postMessage({ type: "CLEAR_LYRICS" });
+        bc.postMessage({ type: "CLEAR_ALL" });
         bc.postMessage({ type: "CLOSE_PROJECTOR" });
         bc.close();
       }
