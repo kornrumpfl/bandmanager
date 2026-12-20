@@ -10,6 +10,7 @@ import Register from "./components/Register";
 import PrivateRoute from "./components/PrivateRoute";
 import Projection from "./components/Projection";
 import BibleProjection from "./components/BibleProjection";
+import MediaProjection from "./components/MediaProjection";
 import ProjectorWindow from "./components/ProjectorWindow";
 import "./App.css";
 
@@ -27,6 +28,7 @@ const AppLayout = () => {
           <Route path="/history" element={<EventHistory />} />
           <Route path="/projection" element={<Projection />} />
           <Route path="/bible" element={<BibleProjection />} />
+          <Route path="/media" element={<MediaProjection />} />
         </Routes>
       </div>
       <footer className="app-footer">
