@@ -181,7 +181,8 @@ const BibleProjection = () => {
 
   const [selectedBookIdx, setSelectedBookIdx] = useState(0);
   const [selectedChapterIdx, setSelectedChapterIdx] = useState(0);
-  const [selectedVerseIdx, setSelectedVerseIdx] = useState(0);
+  const [selectedVerseIdx, setSelectedVerseIdx] = useState(null);
+  const [projectedRef, setProjectedRef] = useState(null);
 
   const [projectionActive, setProjectionActive] = useState(false);
   const [fontSize, setFontSize] = useState(() => {
@@ -457,16 +458,18 @@ const BibleProjection = () => {
   const handleSelectBook = (bookIdx) => {
     setSelectedBookIdx(bookIdx);
     setSelectedChapterIdx(0);
-    setSelectedVerseIdx(0);
-    broadcastVerse(bookIdx, 0, 0);
-    addToHistory(bookIdx, 0, 0);
+    setSelectedVerseIdx(null);
+    if (verseListRef.current) {
+      verseListRef.current.scrollTop = 0;
+    }
   };
 
   const handleSelectChapter = (chapterIdx) => {
     setSelectedChapterIdx(chapterIdx);
-    setSelectedVerseIdx(0);
-    broadcastVerse(selectedBookIdx, chapterIdx, 0);
-    addToHistory(selectedBookIdx, chapterIdx, 0);
+    setSelectedVerseIdx(null);
+    if (verseListRef.current) {
+      verseListRef.current.scrollTop = 0;
+    }
   };
 
 
@@ -492,6 +495,11 @@ const BibleProjection = () => {
   const handleSelectVerse = useCallback(
     (verseIdx, shouldScrollList = false) => {
       setSelectedVerseIdx(verseIdx);
+      setProjectedRef({
+        bookIdx: selectedBookIdx,
+        chapterIdx: selectedChapterIdx,
+        verseIdx,
+      });
       if (isBlackout) {
         setIsBlackout(false);
         if (bcRef.current) {
@@ -513,10 +521,10 @@ const BibleProjection = () => {
     [selectedBookIdx, selectedChapterIdx, broadcastVerse, addToHistory, isBlackout]
   );
 
-  // Re-broadcast whenever versions, checkboxes, or font size change
+  // Re-broadcast whenever versions, checkboxes, or font size change (only if a verse is already projected)
   useEffect(() => {
-    if (!loading && primaryBible) {
-      broadcastVerse(selectedBookIdx, selectedChapterIdx, selectedVerseIdx);
+    if (!loading && primaryBible && projectedRef) {
+      broadcastVerse(projectedRef.bookIdx, projectedRef.chapterIdx, projectedRef.verseIdx);
     }
   }, [
     slot1Enabled,
@@ -528,9 +536,7 @@ const BibleProjection = () => {
     fontSize,
     loading,
     primaryBible,
-    selectedBookIdx,
-    selectedChapterIdx,
-    selectedVerseIdx,
+    projectedRef,
     broadcastVerse,
   ]);
 
@@ -549,12 +555,13 @@ const BibleProjection = () => {
         handleToggleBlackout();
       } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
         e.preventDefault();
-        if (selectedVerseIdx + 1 < versesCount) {
-          handleSelectVerse(selectedVerseIdx + 1, true);
+        const nextIdx = selectedVerseIdx === null ? 0 : selectedVerseIdx + 1;
+        if (nextIdx < versesCount) {
+          handleSelectVerse(nextIdx, true);
         }
       } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
         e.preventDefault();
-        if (selectedVerseIdx > 0) {
+        if (selectedVerseIdx !== null && selectedVerseIdx > 0) {
           handleSelectVerse(selectedVerseIdx - 1, true);
         }
       }
@@ -586,13 +593,17 @@ const BibleProjection = () => {
         "width=960,height=540"
       );
     }
-    setTimeout(() => {
-      broadcastVerse(selectedBookIdx, selectedChapterIdx, selectedVerseIdx);
-    }, 500);
+    if (projectedRef) {
+      setTimeout(() => {
+        broadcastVerse(projectedRef.bookIdx, projectedRef.chapterIdx, projectedRef.verseIdx);
+      }, 500);
+    }
   };
 
   const handleStopProjection = () => {
     setProjectionActive(false);
+    setProjectedRef(null);
+    setSelectedVerseIdx(null);
     if (projectionWindowRef.current) {
       if (!projectionWindowRef.current.closed) {
         projectionWindowRef.current.close();
@@ -606,12 +617,15 @@ const BibleProjection = () => {
   };
 
   const handleClearScreen = () => {
+    setProjectedRef(null);
+    setSelectedVerseIdx(null);
     if (bcRef.current) {
       bcRef.current.postMessage({ type: "CLEAR_LYRICS" });
     }
   };
 
   const toggleFavoriteCurrentVerse = () => {
+    if (selectedVerseIdx === null) return;
     const key = `${selectedBookIdx}-${selectedChapterIdx}-${selectedVerseIdx}`;
     const exists = favorites.some((f) => f.key === key);
     let next;
@@ -635,7 +649,7 @@ const BibleProjection = () => {
     localStorage.setItem("band_bible_favorites", JSON.stringify(next));
   };
 
-  const isCurrentFavorite = favorites.some(
+  const isCurrentFavorite = selectedVerseIdx !== null && favorites.some(
     (f) => f.key === `${selectedBookIdx}-${selectedChapterIdx}-${selectedVerseIdx}`
   );
 
@@ -663,14 +677,18 @@ const BibleProjection = () => {
           : 0;
         const maxV =
           primaryBible?.[foundBook.index]?.chapters?.[chIdx]?.length || 1;
-        const vIdx = refMatch[3]
+        const hasExplicitVerse = Boolean(refMatch[3]);
+        const vIdx = hasExplicitVerse
           ? Math.max(0, Math.min(maxV - 1, parseInt(refMatch[3], 10) - 1))
-          : 0;
+          : null;
         setSelectedBookIdx(foundBook.index);
         setSelectedChapterIdx(chIdx);
         setSelectedVerseIdx(vIdx);
-        broadcastVerse(foundBook.index, chIdx, vIdx);
-        addToHistory(foundBook.index, chIdx, vIdx);
+        if (hasExplicitVerse && vIdx !== null) {
+          setProjectedRef({ bookIdx: foundBook.index, chapterIdx: chIdx, verseIdx: vIdx });
+          broadcastVerse(foundBook.index, chIdx, vIdx);
+          addToHistory(foundBook.index, chIdx, vIdx);
+        }
         setTimeout(() => {
           const el = document.getElementById(`bible-verse-row-${vIdx}`);
           if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -889,9 +907,16 @@ const BibleProjection = () => {
     }
   };
 
-  const currentSlot1Text = currentChapterVersesSlot1[selectedVerseIdx] || "";
-  const currentSlot2Text = currentChapterVersesSlot2[selectedVerseIdx] || "";
-  const currentSlot3Text = currentChapterVersesSlot3[selectedVerseIdx] || "";
+  const projectedBook = projectedRef ? BIBLE_BOOKS[projectedRef.bookIdx] || BIBLE_BOOKS[0] : null;
+  const currentSlot1Text = projectedRef
+    ? primaryBible?.[projectedRef.bookIdx]?.chapters?.[projectedRef.chapterIdx]?.[projectedRef.verseIdx] || ""
+    : "";
+  const currentSlot2Text = projectedRef
+    ? secondaryBible?.[projectedRef.bookIdx]?.chapters?.[projectedRef.chapterIdx]?.[projectedRef.verseIdx] || ""
+    : "";
+  const currentSlot3Text = projectedRef
+    ? tertiaryBible?.[projectedRef.bookIdx]?.chapters?.[projectedRef.chapterIdx]?.[projectedRef.verseIdx] || ""
+    : "";
 
   const activeSlotsCount =
     (slot1Enabled ? 1 : 0) + (slot2Enabled ? 1 : 0) + (slot3Enabled ? 1 : 0);
@@ -1227,24 +1252,32 @@ const BibleProjection = () => {
             </div>
             <div className="holyrics-preview-and-font-wrap">
               <div className="holyrics-mini-preview" title="Live Projection Preview (Up to 3 Translations)">
-                {slot1Enabled && currentSlot1Text && (
-                  <div className="mini-preview-pt" style={{ color: slot1Color }}>
-                    {selectedVerseIdx + 1}. {currentSlot1Text}
+                {projectedRef ? (
+                  <>
+                    {slot1Enabled && currentSlot1Text && (
+                      <div className="mini-preview-pt" style={{ color: slot1Color }}>
+                        {projectedRef.verseIdx + 1}. {currentSlot1Text}
+                      </div>
+                    )}
+                    {slot2Enabled && currentSlot2Text && (
+                      <div className="mini-preview-de" style={{ color: slot2Color }}>
+                        {projectedRef.verseIdx + 1}. {currentSlot2Text}
+                      </div>
+                    )}
+                    {slot3Enabled && currentSlot3Text && (
+                      <div className="mini-preview-third" style={{ color: slot3Color }}>
+                        {projectedRef.verseIdx + 1}. {currentSlot3Text}
+                      </div>
+                    )}
+                    <div className="mini-preview-ref">
+                      {projectedBook.namePt} {projectedRef.chapterIdx + 1}:{projectedRef.verseIdx + 1}
+                    </div>
+                  </>
+                ) : (
+                  <div className="mini-preview-ref" style={{ opacity: 0.65 }}>
+                    Click a verse to project
                   </div>
                 )}
-                {slot2Enabled && currentSlot2Text && (
-                  <div className="mini-preview-de" style={{ color: slot2Color }}>
-                    {selectedVerseIdx + 1}. {currentSlot2Text}
-                  </div>
-                )}
-                {slot3Enabled && currentSlot3Text && (
-                  <div className="mini-preview-third" style={{ color: slot3Color }}>
-                    {selectedVerseIdx + 1}. {currentSlot3Text}
-                  </div>
-                )}
-                <div className="mini-preview-ref">
-                  {currentBook.namePt} {selectedChapterIdx + 1}:{selectedVerseIdx + 1}
-                </div>
               </div>
 
               <div className="holyrics-font-controls">
@@ -1311,6 +1344,11 @@ const BibleProjection = () => {
                         setSelectedBookIdx(item.bookIdx);
                         setSelectedChapterIdx(item.chapterIdx);
                         setSelectedVerseIdx(item.verseIdx);
+                        setProjectedRef({
+                          bookIdx: item.bookIdx,
+                          chapterIdx: item.chapterIdx,
+                          verseIdx: item.verseIdx,
+                        });
                         broadcastVerse(item.bookIdx, item.chapterIdx, item.verseIdx);
                         setActiveModal(null);
                       }}
