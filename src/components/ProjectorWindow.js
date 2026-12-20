@@ -51,6 +51,14 @@ const ProjectorWindow = () => {
         }
       } else if (event.data.type === 'SET_BLACKOUT') {
         setIsBlackout(Boolean(event.data.payload.blackout));
+      } else if (event.data.type === 'CLOSE_PROJECTOR') {
+        setCurrentBlock(null);
+        setActivePhraseIndex(null);
+        setIsBlackout(false);
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        window.close();
       }
     };
     

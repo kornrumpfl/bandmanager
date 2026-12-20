@@ -94,6 +94,12 @@ const Projection = () => {
     
     bcRef.current = new BroadcastChannel('projection_sync');
     return () => {
+      if (projectionWindowRef.current) {
+        if (!projectionWindowRef.current.closed) {
+          projectionWindowRef.current.close();
+        }
+        projectionWindowRef.current = null;
+      }
       if (bcRef.current) bcRef.current.close();
     };
   }, []);
@@ -322,11 +328,14 @@ const Projection = () => {
     }
     stopMonitoring();
     if (projectionWindowRef.current) {
-      projectionWindowRef.current.close();
+      if (!projectionWindowRef.current.closed) {
+        projectionWindowRef.current.close();
+      }
       projectionWindowRef.current = null;
     }
     if (bcRef.current) {
       bcRef.current.postMessage({ type: 'CLEAR_LYRICS' });
+      bcRef.current.postMessage({ type: 'CLOSE_PROJECTOR' });
     }
     setSelectedBlockId(null);
     setIsBlackout(false);

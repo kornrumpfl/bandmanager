@@ -293,6 +293,12 @@ const BibleProjection = () => {
     bcRef.current = new BroadcastChannel("projection_sync");
     return () => {
       isMounted = false;
+      if (projectionWindowRef.current) {
+        if (!projectionWindowRef.current.closed) {
+          projectionWindowRef.current.close();
+        }
+        projectionWindowRef.current = null;
+      }
       if (bcRef.current) bcRef.current.close();
     };
   }, []);
@@ -588,11 +594,14 @@ const BibleProjection = () => {
   const handleStopProjection = () => {
     setProjectionActive(false);
     if (projectionWindowRef.current) {
-      projectionWindowRef.current.close();
+      if (!projectionWindowRef.current.closed) {
+        projectionWindowRef.current.close();
+      }
       projectionWindowRef.current = null;
     }
     if (bcRef.current) {
       bcRef.current.postMessage({ type: "CLEAR_LYRICS" });
+      bcRef.current.postMessage({ type: "CLOSE_PROJECTOR" });
     }
   };
 

@@ -1,5 +1,5 @@
-import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import React, { useEffect, useRef } from "react";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
 import Dashboard from "./components/Dashboard";
 import Song from "./components/Song";
 import SideNavBar from "./components/SideNavBar";
@@ -36,9 +36,32 @@ const AppLayout = () => {
   );
 };
 
+const RouteProjectionCleaner = () => {
+  const location = useLocation();
+  const prevPathnameRef = useRef(location.pathname);
+
+  useEffect(() => {
+    if (prevPathnameRef.current !== location.pathname) {
+      if (
+        location.pathname !== "/projector" &&
+        prevPathnameRef.current !== "/projector"
+      ) {
+        const bc = new BroadcastChannel("projection_sync");
+        bc.postMessage({ type: "CLEAR_LYRICS" });
+        bc.postMessage({ type: "CLOSE_PROJECTOR" });
+        bc.close();
+      }
+      prevPathnameRef.current = location.pathname;
+    }
+  }, [location.pathname]);
+
+  return null;
+};
+
 const App = () => {
   return (
     <Router>
+      <RouteProjectionCleaner />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
